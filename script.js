@@ -405,31 +405,24 @@ async function finishRound(winnerUid, pieceId, r, c, freshData) {
     try {
         const statusRef = ref(db, `${DB_ROOT}/${currentRoom}/status`);
         const txResult = await runTransaction(statusRef, status => {
-            if (status === "playing") return "roundFinished";
+            if (status === "playing") return "finished";
             return;
         });
 
-        if (!txResult.committed || txResult.snapshot.val() !== "roundFinished") return;
-
-        const currentWins = getRoundWins(freshData, winnerUid);
-        const newWins = currentWins + 1;
-        const finalWinner = newWins >= 2 ? winnerUid : "";
+        if (!txResult.committed || txResult.snapshot.val() !== "finished") return;
 
         const updates = {};
         updates[`${DB_ROOT}/${currentRoom}/pieces/${pieceId}/r`] = r;
         updates[`${DB_ROOT}/${currentRoom}/pieces/${pieceId}/c`] = c;
         updates[`${DB_ROOT}/${currentRoom}/roundWinner`] = winnerUid;
-        updates[`${DB_ROOT}/${currentRoom}/finalWinner`] = finalWinner;
+        updates[`${DB_ROOT}/${currentRoom}/finalWinner`] = winnerUid;
         updates[`${DB_ROOT}/${currentRoom}/currentTurn`] = "";
-        updates[`${DB_ROOT}/${currentRoom}/players/${winnerUid}/roundWins`] = newWins;
-
-        if (finalWinner) {
-            updates[`${DB_ROOT}/${currentRoom}/status`] = "finished";
-        }
+        updates[`${DB_ROOT}/${currentRoom}/players/${winnerUid}/roundWins`] = 1;
+        updates[`${DB_ROOT}/${currentRoom}/status`] = "finished";
 
         await update(ref(db), updates);
     } catch (error) {
-        console.error("라운드 종료 실패:", error);
+        console.error("경기 종료 실패:", error);
     } finally {
         isFinishingRound = false;
     }
@@ -593,21 +586,11 @@ async function tryStartNextRound(data) {
     }
 }
 
-document.getElementById("ready-btn").onclick = async () => {
-    if (!currentRoom || !myUid) return;
+const readyBtnEl = document.getElementById("ready-btn");
 
-    try {
-        await update(ref(db, `${DB_ROOT}/${currentRoom}/players/${myUid}`), {
-            isReady: true
-        });
-
-        document.getElementById("ready-btn").classList.add("hidden");
-        document.getElementById("game-info").innerText = "준비 완료. 상대방을 기다리는 중...";
-    } catch (error) {
-        console.error("준비 처리 실패:", error);
-        alert("준비 처리에 실패했습니다.");
-    }
-};
+if (readyBtnEl) {
+    readyBtnEl.classList.add("hidden");
+}
 
 async function enterGame(roomCode, isCreating) {
     myNickname = document.getElementById("nickname").value.trim();
@@ -756,12 +739,10 @@ function listenToRoom() {
         const info = document.getElementById("game-info");
         const turnInfo = document.getElementById("turn-info");
         const roundInfo = document.getElementById("round-info");
-        const readyBtn = document.getElementById("ready-btn");
         const timerBox = document.getElementById("timer-box");
 
-        const myWins = getRoundWins(data, myUid);
-        document.getElementById("my-round-wins").innerText = myWins;
-        roundInfo.innerText = `${data.roundNo || 1}라운드`;
+        document.getElementById("my-round-wins").innerText = data.status === "finished" ? "종료" : "진행 중";
+        roundInfo.innerText = "단판 승부";
 
         updateSideBadge(data);
         renderBoard(data);
@@ -779,7 +760,6 @@ function listenToRoom() {
 
         if (data.status === "setup") {
             clearSelection();
-            readyBtn.classList.add("hidden");
 
             const playerCount = data.players ? Object.keys(data.players).length : 0;
 
@@ -793,14 +773,11 @@ function listenToRoom() {
         }
 
         else if (data.status === "starting") {
-            readyBtn.classList.add("hidden");
-            info.innerText = "라운드를 준비하는 중...";
+            info.innerText = "경기를 준비하는 중...";
             turnInfo.innerText = "준비 중";
         }
 
         else if (data.status === "playing") {
-            readyBtn.classList.add("hidden");
-
             if (myTurnValue) {
                 info.innerText = "🔥 내 차례입니다. 이동할 말을 선택하세요.";
                 turnInfo.innerText = "내 차례";
@@ -814,24 +791,12 @@ function listenToRoom() {
 
         else if (data.status === "roundFinished") {
             clearSelection();
-            const winnerName = getPlayerName(data, data.roundWinner);
-
-            turnInfo.innerText = "라운드 종료";
-            info.innerText = `🏁 ${winnerName}님이 오아시스에 도착했습니다. 라운드 승리!`;
-
-            const myPlayer = data.players ? data.players[myUid] : null;
-
-            if (myPlayer && myPlayer.isReady) {
-                readyBtn.classList.add("hidden");
-                info.innerText = "준비 완료. 상대방을 기다리는 중...";
-            } else {
-                readyBtn.classList.remove("hidden");
-            }
+            turnInfo.innerText = "경기 종료";
+            info.innerText = "경기를 종료하는 중...";
         }
 
         else if (data.status === "finished") {
             clearSelection();
-            readyBtn.classList.add("hidden");
             turnInfo.innerText = "경기 종료";
 
             if (data.finalWinner === myUid) {
@@ -850,6 +815,5 @@ function listenToRoom() {
         }
 
         tryStartFirstRound(data).catch(console.error);
-        tryStartNextRound(data).catch(console.error);
     });
 }
