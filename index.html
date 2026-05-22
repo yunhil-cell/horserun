@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>말 달리자</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="auth-screen">
+        <div class="main-logo">🐎</div>
+        <h1>말 달리자</h1>
+        <p class="subtitle">오아시스를 향한 11×11 전략 경주</p>
+
+        <div class="login-box">
+            <input type="text" id="nickname" placeholder="팀명 또는 닉네임" autocomplete="off">
+
+            <div class="room-controls">
+                <button id="create-room-btn" class="action-btn create-btn">새 경기장 만들기</button>
+
+                <div class="join-box">
+                    <input type="number" id="join-code" placeholder="입장 코드 4자리" autocomplete="off">
+                    <button id="join-room-btn" class="action-btn join-btn">입장하기</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="admin-reset-area">
+            <p class="notice">교사용 관리 메뉴</p>
+            <input type="password" id="global-reset-pw" placeholder="초기화 암호">
+            <button id="global-reset-btn" class="admin-btn">모든 경기장 초기화</button>
+        </div>
+    </div>
+
+    <div id="game-screen" class="hidden">
+        <div class="status-bar">
+            <div>
+                <span class="room-badge" id="display-room"></span>
+                <span id="display-name"></span>
+                <span id="my-side-badge"></span>
+            </div>
+            <div id="score-board">
+                라운드 승리: <span id="my-round-wins">0</span> / 2
+            </div>
+        </div>
+
+        <div class="round-bar">
+            <span id="round-info">1라운드</span>
+            <span id="turn-info">상대방을 기다리는 중...</span>
+            <span id="timer-box">20</span>
+        </div>
+
+        <div id="game-info">상대방을 기다리는 중...</div>
+
+        <div id="board-wrap">
+            <div id="board"></div>
+        </div>
+
+        <div class="legend">
+            <span><b class="legend-piece p1"></b> 플레이어 1</span>
+            <span><b class="legend-piece p2"></b> 플레이어 2</span>
+            <span><b class="legend-tile oasis"></b> 오아시스</span>
+            <span><b class="legend-tile grass"></b> 초원</span>
+            <span><b class="legend-tile desert"></b> 사막</span>
+        </div>
+
+        <button id="ready-btn" class="hidden">다음 라운드 준비</button>
+    </div>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>
