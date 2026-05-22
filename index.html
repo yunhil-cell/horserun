@@ -11,7 +11,7 @@
     <div id="auth-screen">
         <div class="main-logo">🐎</div>
         <h1>말 달리자</h1>
-        <p class="subtitle">오아시스를 향한 11×11 전략 경주</p>
+        <p class="subtitle">오아시스를 향해 먼저 달려라</p>
 
         <div class="login-box">
             <input type="text" id="nickname" placeholder="팀명 또는 닉네임" autocomplete="off">
@@ -25,6 +25,8 @@
                 </div>
             </div>
         </div>
+
+        <button id="rules-btn" class="rules-open-btn">게임 규칙 보기</button>
 
         <div class="admin-reset-area">
             <p class="notice">교사용 관리 메뉴</p>
@@ -47,8 +49,8 @@
 
         <div class="round-bar">
             <span id="round-info">1라운드</span>
-            <span id="turn-info">상대방을 기다리는 중...</span>
-            <span id="timer-box">20</span>
+            <span id="turn-info">대기 중</span>
+            <span id="timer-box">--</span>
         </div>
 
         <div id="game-info">상대방을 기다리는 중...</div>
@@ -65,7 +67,28 @@
             <span><b class="legend-tile desert"></b> 사막</span>
         </div>
 
-        <button id="ready-btn" class="hidden">다음 라운드 준비</button>
+        <div class="game-buttons">
+            <button id="rules-btn-game" class="small-btn">규칙 보기</button>
+            <button id="ready-btn" class="hidden">다음 라운드 준비</button>
+        </div>
+    </div>
+
+    <div id="rules-modal" class="hidden">
+        <div class="rules-card">
+            <h2>말 달리자 규칙</h2>
+
+            <div class="rules-content">
+                <p><b>목표</b>: 자신의 말을 가장 먼저 정중앙 오아시스 칸에 도착시키면 라운드 승리입니다.</p>
+                <p><b>승리 조건</b>: 총 3라운드 중 2라운드를 먼저 승리하면 최종 승리합니다.</p>
+                <p><b>차례</b>: 첫 라운드 선공은 무작위로 정해집니다. 다음 라운드는 이전 라운드 승자가 선공입니다.</p>
+                <p><b>제한 시간</b>: 자기 차례마다 20초가 주어집니다. 시간이 지나면 자동으로 턴이 넘어갑니다.</p>
+                <p><b>슬라이드 이동</b>: 가로 또는 세로 방향으로, 게임판 끝이나 다른 말에 막히기 전까지 직선 이동할 수 있습니다.</p>
+                <p><b>L자 이동</b>: 체스의 나이트처럼 이동합니다. 단, 도착 칸이 비어 있는 사막 칸일 때만 가능합니다.</p>
+                <p><b>선택 취소</b>: 선택한 말을 다시 누르면 선택이 취소됩니다.</p>
+            </div>
+
+            <button id="rules-close-btn">닫기</button>
+        </div>
     </div>
 
     <script type="module" src="script.js"></script>

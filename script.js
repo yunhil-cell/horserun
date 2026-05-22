@@ -16,7 +16,7 @@ const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 const auth = getAuth(app);
 
-const DB_ROOT = "horse-race-game";
+const DB_ROOT = "horserun";
 const BOARD_SIZE = 11;
 const CENTER = { r: 5, c: 5 };
 const TURN_SECONDS = 20;
@@ -45,6 +45,15 @@ function cellLabel(r, c) {
     return `${rows[r]}${c + 1}`;
 }
 
+function pos(label) {
+    const rowChar = label[0];
+    const colNum = Number(label.slice(1));
+    return {
+        r: rows.indexOf(rowChar),
+        c: colNum - 1
+    };
+}
+
 function isInside(r, c) {
     return r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE;
 }
@@ -67,39 +76,48 @@ function getCellType(r, c) {
     return "desert";
 }
 
+function makePiece(owner, label) {
+    const p = pos(label);
+    return {
+        owner,
+        r: p.r,
+        c: p.c
+    };
+}
+
 function getInitialPieces() {
     return {
-        p1_1: { owner: "p1", r: 0, c: 0 },
-        p1_2: { owner: "p1", r: 1, c: 1 },
-        p1_3: { owner: "p1", r: 2, c: 2 },
-        p1_4: { owner: "p1", r: 3, c: 3 },
-        p1_5: { owner: "p1", r: 4, c: 4 },
-        p1_6: { owner: "p1", r: 10, c: 10 },
-        p1_7: { owner: "p1", r: 9, c: 9 },
-        p1_8: { owner: "p1", r: 8, c: 8 },
-        p1_9: { owner: "p1", r: 7, c: 7 },
-        p1_10: { owner: "p1", r: 6, c: 6 },
+        p1_1: makePiece("p1", "a1"),
+        p1_2: makePiece("p1", "a2"),
+        p1_3: makePiece("p1", "a3"),
+        p1_4: makePiece("p1", "b1"),
+        p1_5: makePiece("p1", "c1"),
+        p1_6: makePiece("p1", "k9"),
+        p1_7: makePiece("p1", "k10"),
+        p1_8: makePiece("p1", "k11"),
+        p1_9: makePiece("p1", "j11"),
+        p1_10: makePiece("p1", "i11"),
 
-        p2_1: { owner: "p2", r: 0, c: 10 },
-        p2_2: { owner: "p2", r: 1, c: 9 },
-        p2_3: { owner: "p2", r: 2, c: 8 },
-        p2_4: { owner: "p2", r: 3, c: 7 },
-        p2_5: { owner: "p2", r: 4, c: 6 },
-        p2_6: { owner: "p2", r: 10, c: 0 },
-        p2_7: { owner: "p2", r: 9, c: 1 },
-        p2_8: { owner: "p2", r: 8, c: 2 },
-        p2_9: { owner: "p2", r: 7, c: 3 },
-        p2_10: { owner: "p2", r: 6, c: 4 }
+        p2_1: makePiece("p2", "a9"),
+        p2_2: makePiece("p2", "a10"),
+        p2_3: makePiece("p2", "a11"),
+        p2_4: makePiece("p2", "b11"),
+        p2_5: makePiece("p2", "c11"),
+        p2_6: makePiece("p2", "i1"),
+        p2_7: makePiece("p2", "j1"),
+        p2_8: makePiece("p2", "k1"),
+        p2_9: makePiece("p2", "k2"),
+        p2_10: makePiece("p2", "k3")
     };
 }
 
 function getOccupiedMap(pieces) {
     const occupied = {};
+
     Object.entries(pieces || {}).forEach(([id, piece]) => {
-        if (!piece.captured) {
-            occupied[cellKey(piece.r, piece.c)] = id;
-        }
+        occupied[cellKey(piece.r, piece.c)] = id;
     });
+
     return occupied;
 }
 
@@ -113,11 +131,9 @@ function getEnemyUid(data) {
     return Object.keys(data.players).find(uid => uid !== myUid) || "";
 }
 
-function getPlayerBySide(data, side) {
-    if (!data || !data.players) return null;
-    const uid = Object.keys(data.players).find(id => data.players[id].side === side);
-    if (!uid) return null;
-    return { uid, ...data.players[uid] };
+function getOtherUid(data, uid) {
+    if (!data || !data.players) return "";
+    return Object.keys(data.players).find(id => id !== uid) || "";
 }
 
 function getPlayerName(data, uid) {
@@ -156,15 +172,16 @@ function buildBoard() {
 function clearSelection() {
     selectedPieceId = "";
     movableCells = [];
+
     document.querySelectorAll(".cell").forEach(cell => {
         cell.classList.remove("selected", "movable");
     });
 }
 
-function setTurnVisual(isMyTurn) {
-    document.body.classList.toggle("my-turn-active", isMyTurn);
-    document.getElementById("game-screen").classList.toggle("my-turn-glow", isMyTurn);
-    document.getElementById("game-info").classList.toggle("my-turn-info", isMyTurn);
+function setTurnVisual(isMyTurnValue) {
+    document.body.classList.toggle("my-turn-active", isMyTurnValue);
+    document.getElementById("game-screen").classList.toggle("my-turn-glow", isMyTurnValue);
+    document.getElementById("game-info").classList.toggle("my-turn-info", isMyTurnValue);
 }
 
 function updateSideBadge(data) {
@@ -195,8 +212,6 @@ function renderBoard(data) {
     const mySide = getMySide(data);
 
     Object.entries(data.pieces).forEach(([id, piece]) => {
-        if (piece.captured) return;
-
         const cell = document.querySelector(`.cell[data-key="${cellKey(piece.r, piece.c)}"]`);
         if (!cell) return;
 
@@ -223,11 +238,17 @@ function renderBoard(data) {
     if (selectedPieceId && data.pieces[selectedPieceId]) {
         const piece = data.pieces[selectedPieceId];
         const selectedCell = document.querySelector(`.cell[data-key="${cellKey(piece.r, piece.c)}"]`);
-        if (selectedCell) selectedCell.classList.add("selected");
 
-        movableCells.forEach(pos => {
-            const cell = document.querySelector(`.cell[data-key="${cellKey(pos.r, pos.c)}"]`);
-            if (cell) cell.classList.add("movable");
+        if (selectedCell) {
+            selectedCell.classList.add("selected");
+        }
+
+        movableCells.forEach(move => {
+            const cell = document.querySelector(`.cell[data-key="${cellKey(move.r, move.c)}"]`);
+
+            if (cell) {
+                cell.classList.add("movable");
+            }
         });
     }
 }
@@ -315,7 +336,7 @@ function handlePieceClick(pieceId) {
 async function handleCellClick(r, c) {
     if (!selectedPieceId) return;
 
-    const target = movableCells.find(pos => pos.r === r && pos.c === c);
+    const target = movableCells.find(move => move.r === r && move.c === c);
     if (!target) return;
 
     await moveSelectedPiece(r, c);
@@ -327,7 +348,7 @@ async function moveSelectedPiece(r, c) {
 
     const pieceId = selectedPieceId;
     const targetKey = cellKey(r, c);
-    const canMove = movableCells.some(pos => pos.r === r && pos.c === c);
+    const canMove = movableCells.some(move => move.r === r && move.c === c);
 
     if (!canMove) return;
 
@@ -342,7 +363,7 @@ async function moveSelectedPiece(r, c) {
         if (!freshData.pieces || !freshData.pieces[pieceId]) return;
 
         const freshMoves = getLegalMoves(pieceId, freshData);
-        const stillLegal = freshMoves.some(pos => cellKey(pos.r, pos.c) === targetKey);
+        const stillLegal = freshMoves.some(move => cellKey(move.r, move.c) === targetKey);
 
         if (!stillLegal) {
             alert("현재 이동할 수 없는 위치입니다.");
@@ -355,6 +376,8 @@ async function moveSelectedPiece(r, c) {
         }
 
         const enemyUid = getEnemyUid(freshData);
+        if (!enemyUid) return;
+
         const updates = {};
         updates[`${DB_ROOT}/${currentRoom}/pieces/${pieceId}/r`] = r;
         updates[`${DB_ROOT}/${currentRoom}/pieces/${pieceId}/c`] = c;
@@ -414,7 +437,10 @@ async function finishRound(winnerUid, pieceId, r, c, freshData) {
 
 async function passTurnByTimeout(data) {
     if (!data || data.status !== "playing") return;
-    if (data.currentTurn !== myUid) return;
+    if (!data.currentTurn || !data.turnStartedAt) return;
+
+    const elapsed = Math.floor((Date.now() - data.turnStartedAt) / 1000);
+    if (elapsed < TURN_SECONDS) return;
 
     const turnKey = `${data.roundNo}_${data.currentTurn}_${data.turnStartedAt}`;
     if (lastTimeoutTurnKey === turnKey) return;
@@ -428,15 +454,17 @@ async function passTurnByTimeout(data) {
         const freshData = roomSnapshot.val();
 
         if (!freshData || freshData.status !== "playing") return;
-        if (freshData.currentTurn !== myUid) return;
 
-        const enemyUid = getEnemyUid(freshData);
-        if (!enemyUid) return;
+        const freshElapsed = Math.floor((Date.now() - freshData.turnStartedAt) / 1000);
+        if (freshElapsed < TURN_SECONDS) return;
+
+        const nextUid = getOtherUid(freshData, freshData.currentTurn);
+        if (!nextUid) return;
 
         await update(ref(db, `${DB_ROOT}/${currentRoom}`), {
-            currentTurn: enemyUid,
+            currentTurn: nextUid,
             turnStartedAt: Date.now(),
-            lastTimeoutBy: myUid
+            lastTimeoutBy: freshData.currentTurn
         });
 
         clearSelection();
@@ -447,7 +475,7 @@ async function passTurnByTimeout(data) {
     }
 }
 
-function startLocalTimer(data) {
+function startLocalTimer() {
     clearInterval(timerInterval);
 
     const timerBox = document.getElementById("timer-box");
@@ -695,6 +723,24 @@ document.getElementById("global-reset-btn").onclick = () => {
     }
 };
 
+document.getElementById("rules-btn").onclick = () => {
+    document.getElementById("rules-modal").classList.remove("hidden");
+};
+
+document.getElementById("rules-btn-game").onclick = () => {
+    document.getElementById("rules-modal").classList.remove("hidden");
+};
+
+document.getElementById("rules-close-btn").onclick = () => {
+    document.getElementById("rules-modal").classList.add("hidden");
+};
+
+document.getElementById("rules-modal").onclick = (event) => {
+    if (event.target.id === "rules-modal") {
+        document.getElementById("rules-modal").classList.add("hidden");
+    }
+};
+
 function listenToRoom() {
     onValue(ref(db, `${DB_ROOT}/${currentRoom}`), (snapshot) => {
         const data = snapshot.val();
@@ -720,15 +766,15 @@ function listenToRoom() {
         updateSideBadge(data);
         renderBoard(data);
 
-        const myTurn = isMyTurn(data);
-        setTurnVisual(myTurn);
+        const myTurnValue = isMyTurn(data);
+        setTurnVisual(myTurnValue);
 
         if (data.status !== "playing") {
             timerBox.innerText = "--";
             timerBox.classList.remove("warning");
             clearInterval(timerInterval);
         } else {
-            startLocalTimer(data);
+            startLocalTimer();
         }
 
         if (data.status === "setup") {
@@ -755,7 +801,7 @@ function listenToRoom() {
         else if (data.status === "playing") {
             readyBtn.classList.add("hidden");
 
-            if (myTurn) {
+            if (myTurnValue) {
                 info.innerText = "🔥 내 차례입니다. 이동할 말을 선택하세요.";
                 turnInfo.innerText = "내 차례";
             } else {
@@ -774,6 +820,7 @@ function listenToRoom() {
             info.innerText = `🏁 ${winnerName}님이 오아시스에 도착했습니다. 라운드 승리!`;
 
             const myPlayer = data.players ? data.players[myUid] : null;
+
             if (myPlayer && myPlayer.isReady) {
                 readyBtn.classList.add("hidden");
                 info.innerText = "준비 완료. 상대방을 기다리는 중...";
@@ -795,6 +842,7 @@ function listenToRoom() {
 
             if (!finishHandled) {
                 finishHandled = true;
+
                 setTimeout(() => {
                     remove(ref(db, `${DB_ROOT}/${currentRoom}`));
                 }, 5000);

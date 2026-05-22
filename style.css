@@ -38,7 +38,7 @@ body {
     display: none !important;
 }
 
-/* 로그인 화면 */
+/* 첫 화면 */
 #auth-screen {
     width: 340px;
     background: var(--panel-bg);
@@ -116,6 +116,18 @@ h1 {
 .join-btn {
     flex: 1;
     background: #2563eb;
+}
+
+.rules-open-btn {
+    width: 100%;
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #64748b;
+    background: #334155;
+    color: white;
+    font-weight: 800;
+    cursor: pointer;
 }
 
 .admin-reset-area {
@@ -223,10 +235,6 @@ h1 {
     font-weight: 800;
 }
 
-#turn-info {
-    color: #e5e7eb;
-}
-
 #timer-box {
     color: #fff;
     background: #334155;
@@ -307,7 +315,7 @@ body.my-turn-active {
     display: flex;
     justify-content: center;
     align-items: center;
-    font-size: clamp(0.52rem, 1.5vw, 0.76rem);
+    font-size: clamp(0.5rem, 1.4vw, 0.74rem);
     color: rgba(15, 23, 42, 0.72);
     font-weight: 700;
     user-select: none;
@@ -429,15 +437,78 @@ body.my-turn-active {
     background: var(--desert);
 }
 
-#ready-btn {
-    width: 100%;
+.game-buttons {
+    display: flex;
+    gap: 8px;
     margin-top: 12px;
-    padding: 15px;
+}
+
+.small-btn,
+#ready-btn {
     border-radius: 12px;
     border: none;
+    color: white;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+}
+
+.small-btn {
+    width: 110px;
+    background: #475569;
+}
+
+#ready-btn {
+    flex: 1;
+    padding: 15px;
+    background: #2563eb;
+}
+
+/* 규칙 모달 */
+#rules-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(0, 0, 0, 0.68);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 18px;
+}
+
+.rules-card {
+    width: min(92vw, 520px);
+    background: #1f2937;
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: 0 18px 60px rgba(0,0,0,0.6);
+}
+
+.rules-card h2 {
+    margin: 0 0 14px;
+    text-align: center;
+}
+
+.rules-content {
+    max-height: 58vh;
+    overflow-y: auto;
+    color: #e5e7eb;
+    line-height: 1.55;
+    font-size: 0.95rem;
+}
+
+.rules-content p {
+    margin: 0 0 10px;
+}
+
+#rules-close-btn {
+    width: 100%;
+    margin-top: 14px;
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
     background: #2563eb;
     color: white;
-    font-size: 1.08rem;
     font-weight: 900;
     cursor: pointer;
 }
@@ -451,12 +522,12 @@ body.my-turn-active {
     }
 
     .status-bar {
-        font-size: 0.82rem;
+        font-size: 0.8rem;
     }
 
     .round-bar {
-        grid-template-columns: 78px 1fr 48px;
-        font-size: 0.78rem;
+        grid-template-columns: 76px 1fr 48px;
+        font-size: 0.76rem;
     }
 
     #board {
@@ -467,6 +538,11 @@ body.my-turn-active {
     }
 
     .legend {
-        font-size: 0.72rem;
+        font-size: 0.7rem;
+    }
+
+    .small-btn {
+        width: 88px;
+        font-size: 0.85rem;
     }
 }
