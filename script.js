@@ -270,11 +270,18 @@ function getLegalMoves(pieceId, data) {
     slideDirs.forEach(dir => {
         let r = piece.r + dir.dr;
         let c = piece.c + dir.dc;
+        let lastValidCell = null;
 
+        // 벽이나 다른 말을 만날 때까지 지정된 방향으로 끝까지 전진
         while (isInside(r, c) && !occupied[cellKey(r, c)]) {
-            moves.push({ r, c, type: "slide" });
+            lastValidCell = { r, c, type: "slide" };
             r += dir.dr;
             c += dir.dc;
+        }
+
+        // 경로 도중의 칸은 제외하고, 부딪히기 직전의 '가장 마지막 빈 칸' 딱 하나만 후보로 등록
+        if (lastValidCell) {
+            moves.push(lastValidCell);
         }
     });
 
